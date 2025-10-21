@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Farsi Learning App</title>
+  <style>
+    :root{ --bg:#ffffff; --text:#000000; --button-bg:#000000; --button-text:#ffffff; --header-bg:#00ff66; --border:#000000; }
+    *{box-sizing:border-box;margin:0;padding:0;font-family:Segoe UI, Roboto, Helvetica, Arial, sans-serif}
+    body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center}
+    header{width:100%;background:var(--header-bg);color:var(--text);text-align:center;padding:20px 16px;font-size:1.8rem;font-weight:700;box-shadow:0 2px 5px rgba(0,0,0,.1)}
+    main{flex:1;width:100%;max-width:1100px;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+    .panel{width:100%;text-align:center}
+    h2{font-size:1.6rem;margin-bottom:8px}
+    p{opacity:.85;margin-bottom:16px}
+    .btn-row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px}
+    button{background:var(--button-bg);color:var(--button-text);border:none;border-radius:6px;padding:12px 22px;font-size:1.05rem;cursor:pointer;transition:.2s ease}
+    button:hover{background:#222;transform:translateY(-2px)}
+    button:focus-visible{outline:3px solid #888;outline-offset:3px}
+    footer{width:100%;text-align:center;padding:10px 0;color:#777;font-size:.9rem}
+    .view{display:none}
+    .view.active{display:block}
+    .group{text-align:left;margin:20px 0 10px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;align-items:stretch}
+    .muted{opacity:.75;font-size:.95rem;margin-top:10px;text-align:center}
+
+    /* Tables */
+    table{width:100%;border-collapse:collapse;margin-top:14px}
+    th,td{border:1px solid var(--border);padding:10px;text-align:left;vertical-align:top}
+    th{font-weight:700;background:#f5f5f5}
+    td.persian{direction:rtl;text-align:right;font-weight:600}
+    .table-tools{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:8px}
+    .search{flex:1;min-width:240px;display:flex;gap:8px}
+    .search input{flex:1;padding:10px;border:1px solid var(--border);border-radius:6px}
+    .loadmore-wrap{display:flex;justify-content:center;margin:10px 0}
+
+    /* Flashcard styles */
+    .flash-wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+    .flash-area{perspective:1200px;width:100%;max-width:620px}
+    .flashcard{
+      position:relative;width:100%;height:340px;border:2px solid var(--border);
+      border-radius:10px;cursor:pointer;user-select:none;box-shadow:0 6px 16px rgba(0,0,0,.15);
+      background:var(--bg);
+    }
+    .flashcard-inner{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d;border-radius:8px;will-change:transform}
+    .flashcard.flipped .flashcard-inner{transform:rotateY(180deg)}
+    .face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;border-radius:8px;background:var(--bg);backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+    .face h3{font-size:1.35rem;margin-bottom:6px;text-align:center;word-wrap:break-word}
+    .face .label{opacity:.7;font-size:.95rem;margin-top:6px;text-align:center}
+    .back{transform:rotateY(180deg)}
+    .flash-controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+    .counter{font-weight:600;align-self:center}
+
+    /* Editor */
+    .editor{width:100%;max-width:620px;border:2px solid var(--border);border-radius:10px;padding:14px;display:none;text-align:left;background:#fff}
+    .editor.active{display:block}
+    .editor label{font-weight:600;display:block;margin:8px 0 6px}
+    .editor textarea{width:100%;min-height:64px;padding:10px;border:1px solid var(--border);border-radius:6px;background:#fff;color:#000}
+    .editor .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+
+    /* Deck selector */
+    .deckbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0 4px}
+    .deck-btn[aria-pressed="true"]{outline:3px solid #00ff66; outline-offset:2px}
+
+    /* Collapsible master list */
+    details{margin:10px 0;border:1px solid var(--border);border-radius:8px;padding:8px}
+    summary{cursor:pointer;font-weight:700}
+
+    /* Verbs page */
+    .verb-tools{display:grid;grid-template-columns:1fr;gap:10px;max-width:900px;margin:0 auto}
+    .verb-tools .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center}
+    .verb-tools select,.verb-tools input{padding:10px;border:1px solid var(--border);border-radius:6px;min-width:260px}
+    .verb-table{max-width:900px;margin:8px auto 0}
+    .verb-table table th{text-align:center}
+    .verb-table table td.persian{text-align:center}
+  </style>
+</head>
+<body>
+  <header>Farsi Learning App</header>
+  <main>
+    <section id="home" class="view active">
+      <div class="panel">
+        <h2>Welcome!</h2>
+        <p>Select a category to begin:</p>
+        <div class="btn-row">
+          <button data-goto="phrases">Basic Phrases</button>
+          <button data-goto="vocabulary">Vocabulary</button>
+          <button data-goto="flashcards">Flashcards</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="phrases" class="view">
+      <div class="panel">
+        <h2>Basic Phrases</h2>
+        <p>Common, high-utility Persian (Farsi) expressions for daily life.</p>
+        <div class="table-tools">
+          <div class="search">
+            <input id="phrasesSearch" type="search" placeholder="Search phrases (Persian, pronunciation, or English)…" />
+            <button id="phrasesClear">Clear</button>
+          </div>
+          <span class="muted">Tip: try “bathroom”, “lotfan”, or “سلام”.</span>
+        </div>
+        <div id="phrasesList"></div>
+        <div class="loadmore-wrap"><button id="phrasesMore" style="display:none">Load more</button></div>
+        <div class="btn-row"><button data-goto="home">⬅ Back</button></div>
+      </div>
+    </section>
+
+    <section id="flashcards" class="view">
+      <div class="panel">
+        <h2>Flashcards</h2>
+        <p class="muted">Tap card (or Space/Enter) to flip. Use ◀ / ▶ to navigate. Edit to customize.</p>
+
+        <div class="deckbar" id="deckbar">
+          <button type="button" class="deck-btn" data-deck="greetings" aria-pressed="true">Greetings</button>
+          <button type="button" class="deck-btn" data-deck="politeness" aria-pressed="false">Politeness</button>
+          <button type="button" class="deck-btn" data-deck="numbers" aria-pressed="false">Numbers</button>
+          <button type="button" class="deck-btn" data-deck="questions" aria-pressed="false">Question Words</button>
+          <button type="button" class="deck-btn" data-deck="responses" aria-pressed="false">Yes/No</button>
+          <button type="button" class="deck-btn" data-deck="food" aria-pressed="false">Food</button>
+          <button type="button" class="deck-btn" data-deck="travel" aria-pressed="false">Travel</button>
+        </div>
+
+        <div class="flash-wrap">
+          <div class="flash-area">
+            <div id="flashcard" class="flashcard" role="button" aria-label="Flashcard" tabindex="0">
+              <div class="flashcard-inner">
+                <div class="face front"><div><h3 id="frontText">—</h3><div class="label">(front)</div></div></div>
+                <div class="face back"><div><h3 id="backText">—</h3><div class="label">(back)</div></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flash-controls">
+            <button type="button" id="prevBtn" aria-label="Previous card">◀ Prev</button>
+            <button type="button" id="flipBtn" aria-label="Flip card">Flip</button>
+            <button type="button" id="nextBtn" aria-label="Next card">Next ▶</button>
+            <span class="counter" id="counter">—</span>
+            <button type="button" id="restartBtn" aria-label="Restart deck">Restart</button>
+            <button type="button" id="shuffleBtn" aria-label="Shuffle deck">Shuffle</button>
+            <button type="button" id="editToggleBtn" aria-label="Toggle edit mode">✎ Edit</button>
+            <button type="button" id="addBtn" aria-label="Add card">+ Add</button>
+            <button type="button" id="deleteBtn" aria-label="Delete card">🗑 Delete</button>
+          </div>
+
+          <div id="editor" class="editor" aria-label="Flashcard editor">
+            <label for="editFront">Front</label>
+            <textarea id="editFront" placeholder="Front text..."></textarea>
+            <label for="editBack">Back</label>
+            <textarea id="editBack" placeholder="Back text..."></textarea>
+            <div class="row">
+              <button type="button" id="saveBtn" aria-label="Save changes">Save</button>
+              <button type="button" id="cancelBtn" aria-label="Cancel editing">Cancel</button>
+            </div>
+          </div>
+
+          <div class="btn-row"><button data-goto="home">⬅ Back</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="view">
+      <div class="panel">
+        <h2>Vocabulary Topics</h2>
+        <p class="muted">Tap a topic to open its page. Scroll for a huge combined list (collapsible sections).</p>
+
+        <div class="group">
+          <h3>🗣️ Core Communication</h3>
+          <div class="grid">
+            <button data-goto="greetings">Greetings & Introductions</button>
+            <button data-goto="politeness">Basic Phrases & Politeness</button>
+            <button data-goto="numbers">Numbers & Counting</button>
+            <button data-goto="questions">Question Words</button>
+            <button data-goto="responses">Yes/No & Common Responses</button>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>🏠 Daily Life & Essentials</h3>
+          <div class="grid">
+            <button data-goto="family">Family & Relationships</button>
+            <button data-goto="home">Home & Household Items</button>
+            <button data-goto="food">Food & Dining</button>
+            <button data-goto="shopping">Shopping & Money</button>
+            <button data-goto="weather">Weather & Seasons</button>
+            <button data-goto="clothing">Clothing & Colors</button>
+            <button data-goto="time">Time & Calendar</button>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>🚗 Practical Situations</h3>
+          <div class="grid">
+            <button data-goto="travel">Travel & Transportation</button>
+            <button data-goto="health">Health & Emergencies</button>
+            <button data-goto="school">School & Education</button>
+            <button data-goto="work">Work & Professions</button>
+            <button data-goto="tech">Technology & Communication</button>
+            <button data-goto="gov">Government & Services</button>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>💬 Language Mechanics</h3>
+          <div class="grid">
+            <button data-goto="grammar">Grammar Foundations</button>
+            <button data-goto="pronunciation">Pronunciation & Sounds</button>
+            <button data-goto="verbs">Verb Conjugations</button>
+            <button data-goto="sentences">Sentence Structure</button>
+            <button data-goto="idioms">Common Expressions & Idioms</button>
+            <button data-goto="slang">Slang / Informal Speech</button>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>🌍 Cultural & Contextual Topics</h3>
+          <div class="grid">
+            <button data-goto="customs">Customs & Traditions</button>
+            <button data-goto="geography">Geography & Landmarks</button>
+            <button data-goto="society">Politics & Society</button>
+            <button data-goto="religion">Religion & Beliefs</button>
+            <button data-goto="arts">Arts, Music, and Literature</button>
+            <button data-goto="history">History & Heritage</button>
+          </div>
+        </div>
+
+        <!-- Big combined, collapsible list -->
+        <div id="vocabMaster" style="margin-top:22px;text-align:left"></div>
+
+        <div class="btn-row"><button data-goto="home">⬅ Back</button></div>
+      </div>
+    </section>
+
+    <!-- Topic pages (auto-injected) -->
+    <script>
+      const pages = ['phrases','flashcards','vocabulary',
+        'greetings','politeness','numbers','questions','responses',
+        'family','home','food','shopping','weather','clothing','time',
+        'travel','health','school','work','tech','gov',
+        'grammar','pronunciation','verbs','sentences','idioms','slang',
+        'customs','geography','society','religion','arts','history'
+      ];
+      const main = document.querySelector('main');
+      pages.forEach(p => {
+        if(!document.getElementById(p)){
+          const sec = document.createElement('section');
+          sec.id = p; sec.className = 'view';
+          const nice = p.replace(/\b\w/g,c=>c.toUpperCase());
+          // verbs page gets conjugator UI space
+          const extra = p==='verbs' ? `
+            <div class="verb-tools">
+              <div class="row">
+                <select id="verbSelect" aria-label="Choose a verb"></select>
+                <input id="verbSearch" type="search" placeholder="Filter verb list…" />
+                <button id="verbClear">Clear</button>
+              </div>
+              <div class="verb-table" id="verbConj"></div>
+            </div>` : '';
+          sec.innerHTML = `<div class='panel'>
+              <h2>${nice}</h2>
+              ${extra}
+              <div class="table-tools">
+                <div class="search">
+                  <input id="search-${p}" type="search" placeholder="Search ${nice}…"/>
+                  <button data-clear="${p}">Clear</button>
+                </div>
+                <span class="muted">Showing starter list — add more anytime.</span>
+              </div>
+              <div id='topic-${p}'></div>
+              <div class="loadmore-wrap"><button id="more-${p}" style="display:none">Load more</button></div>
+              <div class='btn-row'><button data-goto='vocabulary'>⬅ Back</button></div>
+            </div>`;
+          main.appendChild(sec);
+        }
+      });
+    </script>
+  </main>
+  <footer>&copy; 2025 Farsi Learning App</footer>
+
+  <script>
+    /* =====================
+       DATA (expanded)
+       ===================== */
+    const PHRASES_COMMON = [
+      {fa:'سلام', pr:'salâm', en:'Hello / Hi'},
+      {fa:'روز بخیر', pr:'ruz bekheyr', en:'Good day'},
+      {fa:'صبح بخیر', pr:'sobh bekheyr', en:'Good morning'},
+      {fa:'عصر بخیر', pr:'asr bekheyr', en:'Good evening'},
+      {fa:'شب بخیر', pr:'shab bekheyr', en:'Good night'},
+      {fa:'حالِ شما چطوره؟', pr:'hâl-e shomâ chetore?', en:'How are you? (formal)'},
+      {fa:'حالت چطوره؟', pr:'hâlet chetore?', en:'How are you? (casual)'},
+      {fa:'خوبم، ممنون.', pr:'khubam, mamnun.', en:'I’m fine, thank you.'},
+      {fa:'بد نیستم.', pr:'bad nistam.', en:'Not bad.'},
+      {fa:'از دیدنت خوشحال شدم.', pr:'az didanet khoshhâl shodam.', en:'Nice to see you.'},
+      {fa:'از آشنایی خوشوقتم.', pr:'az âshenâyi khoshvaghtam.', en:'Nice to meet you.'},
+      {fa:'خداحافظ', pr:'khodâ hâfez', en:'Goodbye'},
+      {fa:'تا بعد', pr:'tâ ba’d', en:'See you later'},
+      {fa:'متشکرم / ممنون', pr:'moteshakkeram / mamnun', en:'Thank you'},
+      {fa:'خیلی ممنون', pr:'kheyli mamnun', en:'Thanks a lot'},
+      {fa:'خواهش می‌کنم', pr:'khâhesh mikonam', en:'You’re welcome'},
+      {fa:'لطفاً', pr:'lotfan', en:'Please'},
+      {fa:'ببخشید', pr:'bebakhshid', en:'Excuse me / Sorry'},
+      {fa:'می‌شه کمک کنید؟', pr:'mishe komak konid?', en:'Could you help me?'},
+      {fa:'می‌شه تکرار کنید؟', pr:'mishe tekrâr konid?', en:'Could you repeat?'},
+      {fa:'آهسته‌تر صحبت کنید.', pr:'âheste-tar sohbat konid.', en:'Please speak more slowly.'},
+      {fa:'دستشویی کجاست؟', pr:'dastshuyi kojâst?', en:'Where is the bathroom?'},
+      {fa:'این چند است؟', pr:'in chand ast?', en:'How much is this?'},
+      {fa:'کجا می‌تونم تاکسی بگیرم؟', pr:'kojâ mitunam tâxi begiram?', en:'Where can I get a taxi?'},
+      {fa:'کمک!', pr:'komak!', en:'Help!'},
+      {fa:'گم شدم.', pr:'gom shodam.', en:'I’m lost.'},
+      {fa:'متوجه نمی‌شوم.', pr:'motavajje nemishavam.', en:'I don’t understand.'},
+      {fa:'انگلیسی بلد هستید؟', pr:'englisi balad hastid?', en:'Do you speak English?'},
+      {fa:'اسم من ... است.', pr:'esm-e man … ast.', en:'My name is …'},
+      {fa:'من اهل ... هستم.', pr:'man ahl-e … hastam.', en:'I’m from …'},
+      {fa:'منوی غذا دارید؟', pr:'menu-ye ghazâ dârid?', en:'Do you have a menu?'},
+      {fa:'می‌تونم اینو امتحان کنم؟', pr:'mitunam ino emtehân konam?', en:'Can I try this?'},
+      {fa:'حساب لطفاً.', pr:'hesâb lotfan.', en:'The bill, please.'},
+      {fa:'حالم خوب نیست.', pr:'hâlam khub nist.', en:'I don’t feel well.'},
+      {fa:'داروخانه کجاست؟', pr:'dârukhâne kojâst?', en:'Where is the pharmacy?'},
+      {fa:'ساعت چند است؟', pr:'sâ’at chand ast?', en:'What time is it?'},
+      {fa:'الان', pr:'al’ân', en:'Now'},
+      {fa:'بله', pr:'bale', en:'Yes'},
+      {fa:'نه / خیر', pr:'na / kheyr', en:'No'},
+      {fa:'شاید', pr:'shâyad', en:'Maybe'},
+      {fa:'باشه', pr:'bâshe', en:'Okay'},
+      {fa:'حتماً', pr:'hatman', en:'Definitely'}
+    ];
+
+    // BIG vocabulary lists
+    const VOCAB = {
+      greetings:[
+        {fa:'سلام',pr:'salâm',en:'hello'},{fa:'خوش آمدید',pr:'khosh âmædid',en:'welcome'},
+        {fa:'روز بخیر',pr:'ruz bekheyr',en:'good day'},{fa:'صبح بخیر',pr:'sobh bekheyr',en:'good morning'},
+        {fa:'عصر بخیر',pr:'asr bekheyr',en:'good evening'},{fa:'شب بخیر',pr:'shab bekheyr',en:'good night'},
+        {fa:'حال شما چطور است؟',pr:'hâl-e shomâ chetor ast?',en:'how are you? (formal)'},
+        {fa:'حالت چطوره؟',pr:'hâlet chetore?',en:'how are you? (informal)'},
+        {fa:'از دیدنت خوشحال شدم',pr:'az didanet khoshhâl shodam',en:'nice to see you'},
+        {fa:'به امید دیدار',pr:'be omid-e didâr',en:'see you'},
+        {fa:'خوشبختم',pr:'khoshbakhtam',en:'pleased to meet you'},
+        {fa:'اسم من ... است',pr:'esm-e man … ast',en:'my name is …'},
+        {fa:'شما اهل کجا هستید؟',pr:'shomâ ahl-e kojâ hastid?',en:'where are you from?'}
+      ],
+      politeness:[
+        {fa:'متشکرم',pr:'moteshakkeram',en:'thank you'},{fa:'ممنون',pr:'mamnun',en:'thanks'},
+        {fa:'خواهش می‌کنم',pr:'khâhesh mikonam',en:'you’re welcome'},{fa:'لطفاً',pr:'lotfan',en:'please'},
+        {fa:'ببخشید',pr:'bebakhshid',en:'excuse me / sorry'},{fa:'اشکالی ندارد',pr:'eshkâli nadârad',en:'no problem'},
+        {fa:'زحمت کشیدید',pr:'zahmat keshidid',en:'thanks for your trouble'},
+        {fa:'خیلی لطف دارید',pr:'kheyli lotf dârid',en:'that’s very kind of you'},
+        {fa:'می‌تونید آهسته‌تر صحبت کنید؟',pr:'mitunid âheste-tar sohbat konid?',en:'could you speak more slowly?'},
+        {fa:'می‌تونید تکرار کنید؟',pr:'mitunid tekrâr konid?',en:'could you repeat?'}
+      ],
+      numbers:(()=>{ 
+        const basics = [
+          ['صفر','sefr','zero'],['یک','yek','one'],['دو','do','two'],['سه','se','three'],
+          ['چهار','chahâr','four'],['پنج','panj','five'],['شش','shesh','six'],['هفت','haft','seven'],
+          ['هشت','hasht','eight'],['نه','noh','nine'],['ده','dah','ten'],['یازده','yâzdah','eleven'],
+          ['دوازده','davâzdah','twelve'],['سیزده','sizdah','thirteen'],['چهارده','chahârdah','fourteen'],
+          ['پانزده','pânzdah','fifteen'],['شانزده','shânzdah','sixteen'],['هفده','hefdah','seventeen'],
+          ['هجده','hejdah','eighteen'],['نوزده','nuzdah','nineteen'],['بیست','bist','twenty']
+        ].map(([fa,pr,en])=>({fa,pr,en}));
+        const tens = [
+          ['سی','si','thirty'],['چهل','chehel','forty'],['پنجاه','panjâh','fifty'],
+          ['شصت','shast','sixty'],['هفتاد','haftâd','seventy'],['هشتاد','hashtâd','eighty'],
+          ['نود','navad','ninety'],['صد','sad','one hundred']
+        ].map(([fa,pr,en])=>({fa,pr,en}));
+        const combos=[];
+        const ones = [
+          ['یک','yek','one'],['دو','do','two'],['سه','se','three'],['چهار','chahâr','four'],['پنج','panj','five'],
+          ['شش','shesh','six'],['هفت','haft','seven'],['هشت','hasht','eight'],['نه','noh','nine']
+        ];
+        const tenWords = [['سی','si','thirty'],['چهل','chehel','forty'],['پنجاه','panjâh','fifty'],['شصت','shast','sixty'],['هفتاد','haftâd','seventy'],['هشتاد','hashtâd','eighty'],['نود','navad','ninety']];
+        tenWords.forEach(([faT,prT,enT])=>{
+          ones.forEach(([faO,prO,enO])=>{
+            const numEn = `${enT.replace(/y$/,'y ')}${enO}`;
+            combos.push({fa:`${faT} و ${faO}`, pr:`${prT} va ${prO}`, en:numEn});
+          });
+        });
+        return [...basics, ...combos, ...tens];
+      })(),
+      questions:[
+        {fa:'چه؟ / چی؟',pr:'che? / chi?',en:'what?'},{fa:'کی؟',pr:'key?',en:'when?'},{fa:'کجا؟',pr:'kojâ?',en:'where?'},
+        {fa:'چرا؟',pr:'cherâ?',en:'why?'},{fa:'چطور؟',pr:'chetowr?',en:'how?'},{fa:'کیه؟',pr:'kiye?',en:'who is it?'},
+        {fa:'چند؟',pr:'chand?',en:'how many / how much?'},{fa:'کدوم؟',pr:'kodum?',en:'which?'},
+        {fa:'از کجا؟',pr:'az kojâ?',en:'from where?'},{fa:'به کجا؟',pr:'be kojâ?',en:'to where?'}
+      ],
+      responses:[
+        {fa:'بله',pr:'bale',en:'yes'},{fa:'نه / خیر',pr:'na / kheyr',en:'no'},{fa:'شاید',pr:'shâyad',en:'maybe'},
+        {fa:'باشه',pr:'bâshe',en:'okay'},{fa:'حتماً',pr:'hatman',en:'definitely'},{fa:'موافقم',pr:'movâfegham',en:'I agree'},
+        {fa:'مخالفم',pr:'mokhâlefam',en:'I disagree'},{fa:'درست است',pr:'dorost ast',en:'that’s right'},
+        {fa:'نه، این‌طور نیست',pr:'na, in-tor nist',en:'that’s not so'},{fa:'نمی‌دانم',pr:'nemidânam',en:'I don’t know'}
+      ],
+      family:[
+        {fa:'خانواده',pr:'khânevâde',en:'family'},{fa:'پدر',pr:'pedar',en:'father'},{fa:'مادر',pr:'mâdar',en:'mother'},
+        {fa:'برادر',pr:'barâdar',en:'brother'},{fa:'خواهر',pr:'khâhar',en:'sister'},{fa:'پسر',pr:'pesar',en:'son'},
+        {fa:'دختر',pr:'dokhtar',en:'daughter'},{fa:'همسر',pr:'hamsar',en:'spouse'},{fa:'مادربزرگ',pr:'mâdarbozorg',en:'grandmother'},
+        {fa:'پدربزرگ',pr:'pedarbozorg',en:'grandfather'},{fa:'عمو / دایی',pr:'amu / dâyi',en:'uncle (pat./mat.)'},
+        {fa:'عمه / خاله',pr:'amme / khâle',en:'aunt (pat./mat.)'},{fa:'نوه',pr:'naveh',en:'grandchild'},{fa:'فامیل',pr:'fâmil',en:'relative'}
+      ],
+      /* ✅ Expanded big list for HOME */
+      home:[
+        {fa:'خانه',pr:'khâne',en:'house'},{fa:'آپارتمان',pr:'âpârtmân',en:'apartment'},{fa:'اتاق',pr:'otâgh',en:'room'},
+        {fa:'هال / نشیمن',pr:'hâl / neshiman',en:'living room'},{fa:'آشپزخانه',pr:'âshpazkhâne',en:'kitchen'},
+        {fa:'اتاق خواب',pr:'otâgh-e khâb',en:'bedroom'},{fa:'حمام',pr:'hamâm',en:'bathroom'},
+        {fa:'دستشویی',pr:'dastshuyi',en:'toilet'},{fa:'راهرو',pr:'râhro',en:'hallway'},
+        {fa:'بالکن',pr:'bâlkon',en:'balcony'},{fa:'حیاط',pr:'hayât',en:'yard'},
+        {fa:'سقف',pr:'saghf',en:'ceiling'},{fa:'دیوار',pr:'divâr',en:'wall'},{fa:'کف',pr:'kaf',en:'floor'},
+        {fa:'در',pr:'dar',en:'door'},{fa:'پنجره',pr:'panjare',en:'window'},
+        {fa:'کلید',pr:'kelid',en:'key'},{fa:'قفل',pr:'ghofl',en:'lock'},
+        {fa:'چراغ',pr:'cherâgh',en:'lamp/light'},{fa:'کلید برق',pr:'kelid-e bargh',en:'light switch'},
+        {fa:'پریز',pr:'pariz',en:'socket/outlet'},{fa:'یخچال',pr:'yakhchâl',en:'refrigerator'},
+        {fa:'فریزر',pr:'farizer',en:'freezer'},{fa:'اجاق گاز',pr:'ojâgh-e gâz',en:'stove'},
+        {fa:'فر',pr:'for',en:'oven'},{fa:'مایکروویو',pr:'microwave',en:'microwave'},
+        {fa:'ماشین لباسشویی',pr:'mâshin-e lebâshuyi',en:'washing machine'},
+        {fa:'ماشین ظرفشویی',pr:'mâshin-e zarfshuyi',en:'dishwasher'},
+        {fa:'جاروبرقی',pr:'jâru barghi',en:'vacuum cleaner'},
+        {fa:'تخت',pr:'takht',en:'bed'},{fa:'بالش',pr:'bâlesh',en:'pillow'},
+        {fa:'پتو',pr:'patu',en:'blanket'},{fa:'ملحفه',pr:'malhafe',en:'sheet'},
+        {fa:'کمد',pr:'komod',en:'closet'},{fa:'دراور',pr:'derâvar',en:'drawer'},
+        {fa:'میز',pr:'miz',en:'table'},{fa:'صندلی',pr:'sandali',en:'chair'},
+        {fa:'کاناپه',pr:'kânâpe',en:'sofa'},{fa:'فرش / قالی',pr:'farsh / ghâli',en:'carpet/rug'},
+        {fa:'پرده',pr:'parde',en:'curtain'},{fa:'قاب عکس',pr:'ghâb-e aks',en:'photo frame'},
+        {fa:'تلویزیون',pr:'televizyon',en:'TV'},{fa:'کنترل',pr:'kontrol',en:'remote'},
+        {fa:'کتری',pr:'kettari',en:'kettle'},{fa:'قابلمه',pr:'ghablame',en:'pot'},
+        {fa:'تابه',pr:'tâbe',en:'pan'},{fa:'بشقاب',pr:'boshghâb',en:'plate'},
+        {fa:'کاسه',pr:'kâse',en:'bowl'},{fa:'قاشق',pr:'ghâshogh',en:'spoon'},
+        {fa:'چنگال',pr:'changâl',en:'fork'},{fa:'چاقو',pr:'châghu',en:'knife'},
+        {fa:'لیوان',pr:'livân',en:'glass'},{fa:'فنجان',pr:'fenjân',en:'cup'},
+        {fa:'بطری',pr:'botri',en:'bottle'},{fa:'سطل زباله',pr:'satl-e zebâle',en:'trash can'},
+        {fa:'تی',pr:'ti',en:'mop'},{fa:'جارو',pr:'jâru',en:'broom'},
+        {fa:'تهویه',pr:'tahviye',en:'ventilation'},{fa:'کولر',pr:'kooler',en:'air conditioner'},
+        {fa:'بخاری',pr:'bokhâri',en:'heater'}
+      ],
+      food:[
+        {fa:'غذا',pr:'ghazâ',en:'food'},{fa:'نان',pr:'nân',en:'bread'},{fa:'برنج',pr:'berenj',en:'rice'},
+        {fa:'خورش',pr:'khoresht',en:'stew'},{fa:'کباب',pr:'kabâb',en:'kebab'},{fa:'مرغ',pr:'morgh',en:'chicken'},
+        {fa:'گوشت',pr:'gusht',en:'meat'},{fa:'ماهی',pr:'mâhi',en:'fish'},{fa:'سبزی',pr:'sabzi',en:'greens/vegetables'},
+        {fa:'سالاد',pr:'sâlâd',en:'salad'},{fa:'میوه',pr:'mive',en:'fruit'},{fa:'سیب',pr:'sib',en:'apple'},
+        {fa:'انار',pr:'anâr',en:'pomegranate'},{fa:'آب',pr:'âb',en:'water'},{fa:'چای',pr:'châi',en:'tea'},
+        {fa:'قهوه',pr:'ghahve',en:'coffee'},{fa:'نمک',pr:'namak',en:'salt'},{fa:'فلفل',pr:'felfel',en:'pepper'},
+        {fa:'دسر',pr:'deser',en:'dessert'}
+      ],
+      shopping:[
+        {fa:'فروشگاه',pr:'forushgâh',en:'store'},{fa:'بازار',pr:'bâzâr',en:'bazaar/market'},
+        {fa:'سوپرمارکت',pr:'supermârket',en:'supermarket'},{fa:'قیمت',pr:'ghaymat',en:'price'},
+        {fa:'پول',pr:'pul',en:'money'},{fa:'کارت',pr:'kârt',en:'card'},{fa:'نقد',pr:'naghd',en:'cash'},
+        {fa:'تخفیف',pr:'takhfif',en:'discount'},{fa:'ارزان',pr:'arzân',en:'cheap'},{fa:'گران',pr:'gerân',en:'expensive'},
+        {fa:'رسید',pr:'rasid',en:'receipt'},{fa:'اندازه',pr:'andâze',en:'size'}
+      ],
+      weather:[
+        {fa:'هوا',pr:'havâ',en:'weather'},{fa:'آفتابی',pr:'âftâbi',en:'sunny'},{fa:'ابری',pr:'abri',en:'cloudy'},
+        {fa:'بارانی',pr:'bârâni',en:'rainy'},{fa:'برفی',pr:'barfi',en:'snowy'},{fa:'باد',pr:'bâd',en:'wind'},
+        {fa:'گرم',pr:'garm',en:'hot'},{fa:'سرد',pr:'sard',en:'cold'},{fa:'بهار',pr:'bahâr',en:'spring'},
+        {fa:'تابستان',pr:'tâbestân',en:'summer'},{fa:'پاییز',pr:'pâiz',en:'autumn'},{fa:'زمستان',pr:'zemestân',en:'winter'}
+      ],
+      clothing:[
+        {fa:'لباس',pr:'lebâs',en:'clothes'},{fa:'پیراهن',pr:'pirâhan',en:'shirt'},{fa:'تی‌شرت',pr:'ti-shirt',en:'t-shirt'},
+        {fa:'شلوار',pr:'shalvâr',en:'pants'},{fa:'کت',pr:'kot',en:'coat/jacket'},{fa:'دامن',pr:'dâman',en:'skirt'},
+        {fa:'کفش',pr:'kafsh',en:'shoes'},{fa:'جوراب',pr:'jurâb',en:'socks'},{fa:'کلاه',pr:'kolâh',en:'hat'},
+        {fa:'رنگ',pr:'rang',en:'color'},{fa:'قرمز',pr:'ghermez',en:'red'},{fa:'آبی',pr:'âbi',en:'blue'},
+        {fa:'سبز',pr:'sabz',en:'green'},{fa:'زرد',pr:'zard',en:'yellow'},{fa:'سیاه',pr:'siâh',en:'black'},
+        {fa:'سفید',pr:'sefid',en:'white'}
+      ],
+      time:[
+        {fa:'امروز',pr:'emruz',en:'today'},{fa:'دیروز',pr:'diruz',en:'yesterday'},{fa:'فردا',pr:'fardâ',en:'tomorrow'},
+        {fa:'الان',pr:'al’ân',en:'now'},{fa:'بعداً',pr:'ba’dan',en:'later'},{fa:'زود',pr:'zud',en:'early/soon'},
+        {fa:'دیر',pr:'dir',en:'late'},{fa:'ساعت',pr:'sâ’at',en:'hour / o’clock'},{fa:'دقیقه',pr:'daghighe',en:'minute'},
+        {fa:'هفته',pr:'hafte',en:'week'},{fa:'ماه',pr:'mâh',en:'month'},{fa:'سال',pr:'sâl',en:'year'},
+        {fa:'دوشنبه',pr:'doshanbe',en:'Monday'},{fa:'سه‌شنبه',pr:'se-shanbe',en:'Tuesday'},{fa:'چهارشنبه',pr:'chahârshanbe',en:'Wednesday'},
+        {fa:'پنج‌شنبه',pr:'panjshanbe',en:'Thursday'},{fa:'جمعه',pr:'jome',en:'Friday'},{fa:'شنبه',pr:'shanbe',en:'Saturday'},
+        {fa:'یکشنبه',pr:'yekshanbe',en:'Sunday'}
+      ],
+      travel:[
+        {fa:'سفر',pr:'safar',en:'travel'},{fa:'بلیط',pr:'belit',en:'ticket'},{fa:'فرودگاه',pr:'forudgâh',en:'airport'},
+        {fa:'ایستگاه',pr:'istgâh',en:'station'},{fa:'تاکسی',pr:'tâxi',en:'taxi'},{fa:'اتوبوس',pr:'otobus',en:'bus'},
+        {fa:'قطار',pr:'ghatâr',en:'train'},{fa:'مترو',pr:'metro',en:'metro'},{fa:'هتل',pr:'hotel',en:'hotel'},
+        {fa:'رزرو',pr:'rezerv',en:'reservation'},{fa:'گذرنامه',pr:'gozarnâme',en:'passport'},
+        {fa:'چمدان',pr:'chamedân',en:'suitcase'},{fa:'نقشه',pr:'naghshe',en:'map'},{fa:'راهنما',pr:'râhnamâ',en:'guide'}
+      ],
+      health:[
+        {fa:'سلامتی',pr:'salâmaty',en:'health'},{fa:'اورژانس',pr:'urjâns',en:'emergency'},
+        {fa:'بیمارستان',pr:'bimârestân',en:'hospital'},{fa:'کلینیک',pr:'clinic',en:'clinic'},
+        {fa:'داروخانه',pr:'dârukhâne',en:'pharmacy'},{fa:'دکتر',pr:'doktor',en:'doctor'},
+        {fa:'پرستار',pr:'parastâr',en:'nurse'},{fa:'درد',pr:'dard',en:'pain'},
+        {fa:'تب',pr:'tab',en:'fever'},{fa:'آلرژی',pr:'âlerji',en:'allergy'},{fa:'سرماخورده',pr:'sarmâkhorde',en:'to have a cold'}
+      ],
+      school:[
+        {fa:'مدرسه',pr:'madrese',en:'school'},{fa:'دانشگاه',pr:'dânešgâh',en:'university'},
+        {fa:'کلاس',pr:'kelâs',en:'class'},{fa:'درس',pr:'dars',en:'lesson'},
+        {fa:'کتاب',pr:'ketâb',en:'book'},{fa:'دفتر',pr:'daftar',en:'notebook'},
+        {fa:'مداد',pr:'medâd',en:'pencil'},{fa:'خودکار',pr:'khodkâr',en:'pen'},
+        {fa:'امتحان',pr:'emtehân',en:'exam'},{fa:'نمره',pr:'nomre',en:'grade'},
+        {fa:'معلم',pr:'mo’allem',en:'teacher'},{fa:'دانشجو',pr:'dânshju',en:'student'}
+      ],
+      work:[
+        {fa:'کار',pr:'kâr',en:'work'},{fa:'شغل',pr:'shoghl',en:'job'},{fa:'شرکت',pr:'sherkat',en:'company'},
+        {fa:'دفتر',pr:'daftar',en:'office'},{fa:'رئیس',pr:'ra’is',en:'boss'},{fa:'همکار',pr:'hamkâr',en:'coworker'},
+        {fa:'جلسه',pr:'jalase',en:'meeting'},{fa:'پروژه',pr:'proje',en:'project'},{fa:'قرارداد',pr:'gharârdâd',en:'contract'},
+        {fa:'حقوق',pr:'hoghugh',en:'salary'}
+      ],
+      tech:[
+        {fa:'تلفن',pr:'telefon',en:'phone'},{fa:'اینترنت',pr:'internet',en:'internet'},
+        {fa:'رایانه',pr:'râyâne',en:'computer'},{fa:'گوشی',pr:'gushi',en:'mobile phone'},
+        {fa:'ایمیل',pr:'email',en:'email'},{fa:'رمز عبور',pr:'ramz-e obur',en:'password'},
+        {fa:'شبکه',pr:'shabake',en:'network'},{fa:'برنامه',pr:'barnâme',en:'app/program'},
+        {fa:'دانلود',pr:'download',en:'download'},{fa:'آپلود',pr:'upload',en:'upload'}
+      ],
+      gov:[
+        {fa:'پلیس',pr:'polis',en:'police'},{fa:'اداره',pr:'edâre',en:'office/agency'},
+        {fa:'پست',pr:'post',en:'post office'},{fa:'فرم',pr:'form',en:'form'},
+        {fa:'امضا',pr:'emzâ',en:'signature'},{fa:'آدرس',pr:'âdres',en:'address'},
+        {fa:'کد ملی',pr:'kod-e melli',en:'national ID'},{fa:'ویزا',pr:'viza',en:'visa'}
+      ],
+      grammar:[
+        {fa:'اسم',pr:'esm',en:'noun'},{fa:'فعل',pr:'fe’l',en:'verb'},{fa:'صفت',pr:'sefat',en:'adjective'},
+        {fa:'قید',pr:'gey d',en:'adverb'},{fa:'حرف اضافه',pr:'harf-e ezâfe',en:'preposition'},
+        {fa:'مفرد',pr:'mofrad',en:'singular'},{fa:'جمع',pr:'jam’',en:'plural'},
+        {fa:'جمله',pr:'jomle',en:'sentence'},{fa:'منفی',pr:'manfi',en:'negative'},{fa:'سؤال',pr:'so’âl',en:'question'}
+      ],
+      pronunciation:[
+        {fa:'آ / اَ',pr:'â / a',en:'long â / short a'},{fa:'ای / اِ',pr:'i / e',en:'long i / short e'},
+        {fa:'او / اُ',pr:'u / o',en:'long u / short o'},{fa:'خ',pr:'kh',en:'as in German “Bach”'},
+        {fa:'ق / غ',pr:'gh / q',en:'uvular fricative'},{fa:'ژ',pr:'zh',en:'as in “measure”'},
+        {fa:'ر (تک‌لرزش)',pr:'r',en:'tap/trill r'}
+      ],
+      verbs:[], // list view gets filled from VERB_DB below (infinitives + gloss)
+      sentences:[
+        {fa:'اسم من علی است.',pr:'esm-e man Ali ast.',en:'My name is Ali.'},
+        {fa:'من اهل آمریکا هستم.',pr:'man ahl-e Âmrikâ hastam.',en:'I am from the USA.'},
+        {fa:'کجا می‌روید؟',pr:'kojâ miravid?',en:'Where are you going?'},
+        {fa:'می‌خواهم چای.',pr:'mikhâham chây.',en:'I would like tea.'},
+        {fa:'ساعت چند است؟',pr:'sâ’at chand ast?',en:'What time is it?'},
+        {fa:'قیمت این چقدر است؟',pr:'ghaymat-e in cheghadr ast?',en:'How much is this?'}
+      ],
+      idioms:[
+        {fa:'نوش جان!',pr:'nush-e jân!',en:'bon appétit!'},
+        {fa:'دست شما درد نکند',pr:'dast-e shomâ dard nakonad',en:'thank you (lit. may your hand not hurt)'},
+        {fa:'خسته نباشید',pr:'khaste nabâshid',en:'well done / “don’t be tired”'},
+        {fa:'قابل ندارد',pr:'ghâbel nadârad',en:'it’s nothing / don’t mention it'},
+        {fa:'به سلامتی!',pr:'be salâmati!',en:'cheers!'}
+      ],
+      slang:[
+        {fa:'باحال',pr:'bâhâl',en:'cool'},{fa:'دمت گرم',pr:'damet garm',en:'you’re awesome / thanks'},
+        {fa:'ایول',pr:'eyval',en:'nice! / woo!'},{fa:'جووون',pr:'joon',en:'yay! (informal)'},
+        {fa:'چرت',pr:'chert',en:'nonsense'}
+      ],
+      customs:[
+        {fa:'نوروز',pr:'Nowruz',en:'Persian New Year'},{fa:'سیزده‌به‌در',pr:'sizdah-be-dar',en:'13th day picnic'},
+        {fa:'شب یلدا',pr:'shab-e yaldâ',en:'Yalda night'},{fa:'مهمانی',pr:'mehmâni',en:'gathering/party'},
+        {fa:'تعریف',pr:'ta’rif',en:'polite flattery/custom'},{fa:'چای',pr:'chây',en:'tea (hospitality)'}
+      ],
+      geography:[
+        {fa:'ایران',pr:'Irân',en:'Iran'},{fa:'تهران',pr:'Tehrân',en:'Tehran'},{fa:'اصفهان',pr:'Esfahân',en:'Isfahan'},
+        {fa:'شیراز',pr:'Shirâz',en:'Shiraz'},{fa:'تبریز',pr:'Tabriz',en:'Tabriz'},
+        {fa:'کوه',pr:'kuh',en:'mountain'},{fa:'کویر',pr:'kavir',en:'desert'},{fa:'دریا',pr:'daryâ',en:'sea'},
+        {fa:'رودخانه',pr:'rudkhâne',en:'river'}
+      ],
+      society:[
+        {fa:'مردم',pr:'mardom',en:'people'},{fa:'جامعه',pr:'jâme’e',en:'society'},
+        {fa:'قانون',pr:'ghânun',en:'law'},{fa:'دولت',pr:'doulat',en:'government'},
+        {fa:'انتخابات',pr:'entekhâbât',en:'elections'},{fa:'فرهنگ',pr:'farhang',en:'culture'},
+        {fa:'اقتصاد',pr:'eqtesâd',en:'economy'}
+      ],
+      religion:[
+        {fa:'مسجد',pr:'masjed',en:'mosque'},{fa:'نماز',pr:'namâz',en:'prayer'},
+        {fa:'روزه',pr:'roze',en:'fast'},{fa:'زیارت',pr:'ziyârat',en:'pilgrimage/visit shrine'},
+        {fa:'ایمان',pr:'imân',en:'faith'}
+      ],
+      arts:[
+        {fa:'موسیقی',pr:'musighi',en:'music'},{fa:'شعر',pr:'she’r',en:'poetry'},{fa:'ادبیات',pr:'adabiyât',en:'literature'},
+        {fa:'نقاشی',pr:'naqqâshi',en:'painting'},{fa:'سینما',pr:'sinamâ',en:'cinema'},{fa:'خطاطی',pr:'khatâti',en:'calligraphy'}
+      ],
+      history:[
+        {fa:'تاریخ',pr:'târix',en:'history'},{fa:'هخامنشی',pr:'Hakhâmaneshi',en:'Achaemenid'},
+        {fa:'ساسانی',pr:'Sâsâni',en:'Sasanian'},{fa:'کوروش',pr:'Kurosh',en:'Cyrus'},
+        {fa:'تخت جمشید',pr:'Takht-e Jamshid',en:'Persepolis'},{fa:'شاهنامه',pr:'Shâhnâme',en:'Shahnameh'}
+      ]
+    };
+
+    /* ===== VERB DB + Conjugator =====
+       present endings: م / ی / د / یم / ید / ند
+       past endings:    م / ی / — / یم / ید / ند
+       present prefix:  می‌  (ZWNJ after می)
+       progressive:     دارم/داری/... + می‌ + present-stem
+       Irregulars handled explicitly where needed.
+    */
+    const ZWNJ = '\u200c';
+    const MI = 'می' + ZWNJ; // "می‌"
+    const PRS_END = ['م','ی','د','یم','ید','ند'];
+    const PST_END = ['م','ی','', 'یم','ید','ند'];
+    const PRONOUNS = ['من','تو','او','ما','شما','آنها'];
+
+    const VERB_DB = [
+      // infinitive, presentStem, pastStem, english, flags/overrides
+      {inf:'بودن', prs:'باش', pst:'بود', en:'to be', irregular:{present:['هستم','هستی','هست','هستیم','هستید','هستند']}},
+      {inf:'داشتن', prs:'دار', pst:'داشت', en:'to have', progressiveAux:true}, // present is "دارم/داری/دارد..."
+      {inf:'رفتن', prs:'رو', pst:'رفت', en:'to go'},
+      {inf:'آمدن', prs:'آ', pst:'آمد', en:'to come'},
+      {inf:'خوردن', prs:'خور', pst:'خورد', en:'to eat'},
+      {inf:'نوشیدن', prs:'نوش', pst:'نوشید', en:'to drink'},
+      {inf:'گفتن', prs:'گوی', pst:'گفت', en:'to say'},
+      {inf:'دیدن', prs:'بین', pst:'دید', en:'to see'},
+      {inf:'شنیدن', prs:'شنو', pst:'شنید', en:'to hear'},
+      {inf:'خواستن', prs:'خواه', pst:'خواست', en:'to want'},
+      {inf:'توانستن', prs:'توان', pst:'توانست', en:'to be able/can'},
+      {inf:'دانستن', prs:'دان', pst:'دانست', en:'to know'},
+      {inf:'گرفتن', prs:'گیر', pst:'گرفت', en:'to take'},
+      {inf:'دادن', prs:'ده', pst:'داد', en:'to give'},
+      {inf:'گذاشتن', prs:'گذار', pst:'گذاشت', en:'to put'},
+      {inf:'گرفتن', prs:'گیر', pst:'گرفت', en:'to receive'},
+      {inf:'خواندن', prs:'خوان', pst:'خواند', en:'to read/sing'},
+      {inf:'نوشتن', prs:'نویس', pst:'نوشت', en:'to write'},
+      {inf:'یافتن', prs:'یاب', pst:'یافت', en:'to find'},
+      {inf:'بردن', prs:'بر', pst:'برد', en:'to carry/Win'},
+      {inf:'آوردن', prs:'آور', pst:'آورد', en:'to bring'},
+      {inf:'خندیدن', prs:'خند', pst:'خندید', en:'to laugh'},
+      {inf:'خوابیدن', prs:'خواب', pst:'خوابید', en:'to sleep'},
+      {inf:'پرسیدن', prs:'پرس', pst:'پرسید', en:'to ask'},
+      {inf:'فهمیدن', prs:'فهم', pst:'فهمید', en:'to understand'},
+      {inf:'آموختن', prs:'آموز', pst:'آموخت', en:'to learn'},
+      {inf:'آوردن', prs:'آور', pst:'آورد', en:'to bring'},
+      {inf:'دوست داشتن', prs:'دوست دار', pst:'دوست داشت', en:'to like/love', compound:true, progressiveAux:true},
+      {inf:'زندگی کردن', prs:'زندگی کن', pst:'زندگی کرد', en:'to live', compound:true},
+      {inf:'تماشا کردن', prs:'تماشا کن', pst:'تماشا کرد', en:'to watch', compound:true},
+      {inf:'کار کردن', prs:'کار کن', pst:'کار کرد', en:'to work', compound:true},
+      {inf:'خریدن', prs:'خر', pst:'خرید', en:'to buy'},
+    ];
+
+    // Fill VOCAB.verbs (for the list view)
+    VOCAB.verbs = VERB_DB.map(v=>({fa:v.inf, pr:v.prs, en:v.en}));
+
+    function conjPresent(verb){
+      if(verb.irregular && verb.irregular.present) return verb.irregular.present;
+      // Special case داشتن & compound with دار:
+      if(verb.inf==='داشتن' || verb.progressiveAux){
+        const base = ['دارم','داری','دارد','داریم','دارید','دارند'];
+        return base;
+      }
+      const stem = verb.prs;
+      return PRONOUNS.map((_,i)=> MI + stem + PRS_END[i]);
+    }
+    function conjPast(verb){
+      const stem = verb.pst;
+      return PRONOUNS.map((_,i)=> stem + PST_END[i]);
+    }
+    function conjProgressive(verb){
+      // Aux: داشتن present + می‌ + presentStem
+      const aux = ['دارم','داری','دارد','داریم','دارید','دارند'];
+      const stem = verb.prs;
+      return PRONOUNS.map((_,i)=> aux[i] + ' ' + MI + stem);
+    }
+
+    /* =====================
+       TABLE / SEARCH / PAGINATION
+       ===================== */
+    const CHUNK_SIZE = 30;
+
+    function tableHTML(rows){
+      const head = `<thead><tr><th>Persian</th><th>Pronunciation</th><th>English</th></tr></thead>`;
+      const body = `<tbody>${rows.map(r=>`<tr><td class='persian'>${r.fa}</td><td>${r.pr}</td><td>${r.en}</td></tr>`).join('')}</tbody>`;
+      return `<table aria-label='Farsi list'>${head}${body}</table>`;
+    }
+    function filterRows(rows, query){
+      if(!query) return rows;
+      const q = query.trim().toLowerCase();
+      return rows.filter(r=>(r.fa+r.pr+r.en).toLowerCase().includes(q));
+    }
+    function mountPaginatedTable(hostId, rows, searchInputId, moreBtnId){
+      let offset = 0;
+      let current = rows.slice();
+      const host = document.getElementById(hostId);
+      const moreBtn = document.getElementById(moreBtnId);
+      const searchEl = document.getElementById(searchInputId);
+
+      function draw(reset=false){
+        const next = current.slice(offset, offset+CHUNK_SIZE);
+        const fragment = document.createElement('div');
+        fragment.innerHTML = tableHTML(next);
+        if(reset) host.innerHTML = '';
+        host.appendChild(fragment.firstElementChild);
+        offset += CHUNK_SIZE;
+        moreBtn.style.display = offset < current.length ? '' : 'none';
+      }
+      function applySearch(){
+        offset = 0;
+        current = filterRows(rows, searchEl?.value || '');
+        host.innerHTML = '';
+        if(current.length === 0){ host.innerHTML = `<p class="muted">No matches.</p>`; moreBtn.style.display='none'; return; }
+        draw(true);
+      }
+      moreBtn?.addEventListener('click', ()=>draw());
+      searchEl?.addEventListener('input', ()=>applySearch());
+      applySearch();
+      return { applySearch };
+    }
+
+    /* =====================
+       VERB PAGE (conjugator)
+       ===================== */
+    function buildVerbSelect(){
+      const sel = document.getElementById('verbSelect');
+      if(!sel) return;
+      sel.innerHTML = VERB_DB.map((v,i)=>`<option value="${i}">${v.inf} — ${v.en}</option>`).join('');
+    }
+    function renderVerbConj(index){
+      const v = VERB_DB[index];
+      const host = document.getElementById('verbConj');
+      if(!v || !host) return;
+      const prs = conjPresent(v);
+      const pst = conjPast(v);
+      const prg = conjProgressive(v);
+      function block(title, forms){
+        const rows = forms.map((f,i)=>`<tr><td>${PRONOUNS[i]}</td><td class="persian">${f}</td></tr>`).join('');
+        return `<div style="margin:10px 0">
+          <h3 style="text-align:left">${title}</h3>
+          <table><thead><tr><th style="width:140px">Pronoun</th><th>Form</th></tr></thead><tbody>${rows}</tbody></table>
+        </div>`;
+      }
+      host.innerHTML = `
+        <div class="muted" style="text-align:left;margin-bottom:6px">
+          <strong>${v.inf}</strong> — ${v.en}${v.compound? ' (compound verb)': ''}.<br/>
+          <small>Present: ${MI}${v.prs}+ending &nbsp;|&nbsp; Past: ${v.pst}+ending &nbsp;|&nbsp; Progressive: دار + ${MI}${v.prs}</small>
+        </div>
+        ${block('Present (حال ساده)', prs)}
+        ${block('Past (گذشته ساده)', pst)}
+        ${block('Present Progressive (حال استمراری)', prg)}
+      `;
+    }
+    function mountVerbPage(){
+      buildVerbSelect();
+      const sel = document.getElementById('verbSelect');
+      const sbox = document.getElementById('verbSearch');
+      const clr = document.getElementById('verbClear');
+      if(sel){
+        sel.addEventListener('change', ()=>renderVerbConj(+sel.value));
+        sel.value = '0';
+        renderVerbConj(0);
+      }
+      // wire search to verbs list table (topic-verbs)
+      const verbsHost = document.getElementById('topic-verbs');
+      if(verbsHost && !verbsHost.dataset.mounted){
+        mountPaginatedTable('topic-verbs', VOCAB.verbs, 'search-verbs', 'more-verbs');
+        verbsHost.dataset.mounted = 'true';
+      }
+      // filter select via search box (quality-of-life)
+      const optsCopy = Array.from(sel.options).map(o=>({value:o.value, text:o.text}));
+      function filterSelect(){
+        const q = (sbox.value||'').trim();
+        const filt = q? optsCopy.filter(o=>o.text.toLowerCase().includes(q.toLowerCase())) : optsCopy;
+        sel.innerHTML = filt.map(o=>`<option value="${o.value}">${o.text}</option>`).join('');
+        if(sel.options.length){ sel.selectedIndex = 0; renderVerbConj(+sel.value); }
+      }
+      sbox?.addEventListener('input', filterSelect);
+      clr?.addEventListener('click', ()=>{ sbox.value=''; filterSelect(); });
+    }
+
+    /* =====================
+       TOPIC RENDERERS
+       ===================== */
+    function renderPhrases(){
+      mountPaginatedTable('phrasesList', PHRASES_COMMON, 'phrasesSearch', 'phrasesMore');
+    }
+    function renderTopic(id){
+      const data = VOCAB[id];
+      if(!data) return;
+      mountPaginatedTable(`topic-${id}`, data, `search-${id}`, `more-${id}`);
+      if(id==='verbs') mountVerbPage();
+    }
+    function renderVocabMaster(){
+      const host = document.getElementById('vocabMaster');
+      if(!host || host.dataset.rendered) return;
+      const keys = Object.keys(VOCAB);
+      host.innerHTML = keys.map(k=>{
+        const title = k.charAt(0).toUpperCase()+k.slice(1);
+        return `<details>
+          <summary>${title}</summary>
+          <div class="table-tools" style="margin-top:8px">
+            <div class="search">
+              <input id="search-master-${k}" type="search" placeholder="Search ${title}…"/>
+              <button data-clear="master-${k}">Clear</button>
+            </div>
+          </div>
+          <div id="master-${k}"></div>
+          <div class="loadmore-wrap"><button id="more-master-${k}" style="display:none">Load more</button></div>
+        </details>`;
+      }).join('');
+
+      // mount each section lazily when opened
+      keys.forEach((k,idx)=>{
+        const det = host.querySelector(`details:nth-child(${idx+1})`);
+        let mounted = false;
+        det.addEventListener('toggle', ()=>{
+          if(det.open && !mounted){
+            mountPaginatedTable(`master-${k}`, VOCAB[k], `search-master-${k}`, `more-master-${k}`);
+            mounted = true;
+          }
+        });
+      });
+      host.dataset.rendered = 'true';
+    }
+
+    /* =====================
+       ROUTER
+       ===================== */
+    const views = document.querySelectorAll('.view');
+    function showView(id){
+      views.forEach(v=>v.classList.toggle('active',v.id===id));
+      if (location.hash.replace('#','') !== id) history.pushState(null,'',`#${id}`);
+      if (id==='phrases') renderPhrases();
+      if (id==='vocabulary') renderVocabMaster();
+      if (VOCAB[id]) renderTopic(id);
+    }
+    document.addEventListener('click',e=>{
+      const b=e.target.closest('[data-goto]'); if(b){ showView(b.dataset.goto); return; }
+      const clr = e.target.getAttribute && e.target.getAttribute('data-clear');
+      if(clr){
+        const input = document.getElementById(`search-${clr}`);
+        if(input){ input.value=''; input.dispatchEvent(new Event('input')); }
+      }
+    });
+    window.addEventListener('popstate',()=>{
+      const id=location.hash?location.hash.slice(1):'home';
+      showView(document.getElementById(id)?id:'home');
+    });
+
+    /* =====================
+       FLASHCARDS
+       ===================== */
+    (function(){
+      const DECKS = {
+        greetings:[
+          {front:'سلام', back:'salâm — Hello'},
+          {front:'صبح بخیر', back:'sobh bekheyr — Good morning'},
+          {front:'عصر بخیر', back:'asr bekheyr — Good evening'},
+          {front:'شب بخیر', back:'shab bekheyr — Good night'},
+          {front:'خوش آمدید', back:'khosh âmædid — Welcome'},
+          {front:'حالِ شما چطوره؟', back:'hâl-e shomâ chetore? — How are you?'},
+          {front:'از آشنایی خوشوقتم', back:'az âshenâyi khoshvaghtam — Nice to meet you'},
+          {front:'اسم من ... است', back:'esm-e man … ast — My name is …'},
+          {front:'اهل کجا هستید؟', back:'ahl-e kojâ hastid? — Where are you from?'},
+          {front:'به امید دیدار', back:'be omid-e didâr — See you'}
+        ],
+        politeness:[
+          {front:'متشکرم / ممنون', back:'moteshakkeram / mamnun — Thank you'},
+          {front:'خواهش می‌کنم', back:'khâhesh mikonam — You’re welcome'},
+          {front:'لطفاً', back:'lotfan — Please'},
+          {front:'ببخشید', back:'bebakhshid — Excuse me / Sorry'},
+          {front:'اشکالی ندارد', back:'eshkâli nadârad — No problem'},
+          {front:'می‌تونید آهسته‌تر صحبت کنید؟', back:'mitunid âheste-tar sohbat konid? — Speak more slowly?'},
+          {front:'متوجه نمی‌شوم', back:'motavajje nemishavam — I don’t understand'},
+          {front:'تکرار می‌کنید؟', back:'tekrâr mikonid? — Can you repeat?'},
+          {front:'بفرمایید', back:'befarmâid — Here you go (offering)'},
+          {front:'خیلی لطف دارید', back:'kheyli lotf dârid — That’s very kind of you'}
+        ],
+        numbers:[
+          {front:'یک', back:'yek — one'},{front:'دو', back:'do — two'},{front:'سه', back:'se — three'},
+          {front:'چهار', back:'chahâr — four'},{front:'پنج', back:'panj — five'},{front:'ده', back:'dah — ten'},
+          {front:'بیست', back:'bist — twenty'},{front:'سی', back:'si — thirty'},{front:'چهل', back:'chehel — forty'},
+          {front:'صد', back:'sad — one hundred'}
+        ],
+        questions:[
+          {front:'چی؟ / چه؟', back:'chi? / che? — What?'},{front:'کی؟', back:'key? — When?'},
+          {front:'کجا؟', back:'kojâ? — Where?'},{front:'چرا؟', back:'cherâ? — Why?'},{front:'چطور؟', back:'chetowr? — How?'},
+          {front:'کدوم؟', back:'kodum? — Which?'},{front:'چند؟', back:'chand? — How many/how much?'}
+        ],
+        responses:[
+          {front:'بله', back:'bale — Yes'},{front:'نه / خیر', back:'na / kheyr — No'},
+          {front:'شاید', back:'shâyad — Maybe'},{front:'باشه', back:'bâshe — Okay'},
+          {front:'حتماً', back:'hatman — Definitely'},{front:'درست است', back:'dorost ast — That’s right'}
+        ],
+        food:[
+          {front:'نان', back:'nân — bread'},{front:'برنج', back:'berenj — rice'},{front:'کباب', back:'kabâb — kebab'},
+          {front:'مرغ', back:'morgh — chicken'},{front:'میوه', back:'mive — fruit'},{front:'چای', back:'châi — tea'}
+        ],
+        travel:[
+          {front:'بلیط', back:'belit — ticket'},{front:'فرودگاه', back:'forudgâh — airport'},
+          {front:'تاکسی', back:'tâxi — taxi'},{front:'هتل', back:'hotel — hotel'},
+          {front:'گذرنامه', back:'gozarnâme — passport'},{front:'نقشه', back:'naghshe — map'}
+        ]
+      };
+
+      let deck = JSON.parse(JSON.stringify(DECKS.greetings));
+      let idx=0, flipped=false, editing=false;
+
+      const flashcardEl=document.getElementById('flashcard');
+      const frontTextEl=document.getElementById('frontText');
+      const backTextEl=document.getElementById('backText');
+      const counterEl=document.getElementById('counter');
+      const editor=document.getElementById('editor');
+      const editFront=document.getElementById('editFront');
+      const editBack=document.getElementById('editBack');
+      const deckbar=document.getElementById('deckbar');
+      const editToggleBtn=document.getElementById('editToggleBtn');
+
+      function render(){
+        const card=deck[idx]||{front:'',back:''};
+        frontTextEl.textContent=card.front||('Card '+(idx+1)+' — Front');
+        backTextEl.textContent=card.back||('Card '+(idx+1)+' — Back');
+        counterEl.textContent=(idx+1)+' / '+deck.length;
+        flashcardEl.classList.toggle('flipped',flipped);
+        editToggleBtn.textContent=editing?'✔ Done':'✎ Edit';
+        editor.classList.toggle('active',editing);
+        if(editing){ editFront.value=card.front||''; editBack.value=card.back||''; }
+      }
+      function flip(){ if(!editing){ flipped=!flipped; render(); } }
+      function next(){ idx=(idx+1)%deck.length; flipped=false; render(); }
+      function prev(){ idx=(idx-1+deck.length)%deck.length; flipped=false; render(); }
+      function restart(){ idx=0; flipped=false; render(); }
+      function shuffle(){ for(let i=deck.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [deck[i],deck[j]]=[deck[j],deck[i]]; } idx=0; flipped=false; render(); }
+      function toggleEdit(){ editing=!editing; render(); }
+      function saveEdits(){ deck[idx].front=editFront.value.trim(); deck[idx].back=editBack.value.trim(); editing=false; render(); }
+      function cancelEdits(){ editing=false; render(); }
+      function addCard(){ deck.splice(idx+1,0,{front:'',back:''}); idx=idx+1; flipped=false; editing=true; render(); }
+      function deleteCard(){ if(deck.length===1){ deck[0]={front:'',back:''}; idx=0; flipped=false; editing=false; render(); return;} deck.splice(idx,1); idx=Math.min(idx,deck.length-1); flipped=false; editing=false; render(); }
+      function setActiveDeckBtn(name){ Array.from(deckbar.querySelectorAll('.deck-btn')).forEach(btn=>btn.setAttribute('aria-pressed', btn.getAttribute('data-deck')===name?'true':'false')); }
+      function loadDeck(name){ if(!DECKS[name]) return; deck=JSON.parse(JSON.stringify(DECKS[name])); idx=0; flipped=false; editing=false; setActiveDeckBtn(name); render(); }
+
+      document.addEventListener('click', function(e){
+        const within = e.target.closest('#flashcards'); if(!within) return;
+        const t=e.target;
+        const deckName=t.getAttribute && t.getAttribute('data-deck');
+        if(deckName){ e.preventDefault(); loadDeck(deckName); return; }
+        switch(t.id){
+          case 'flipBtn': e.preventDefault(); flip(); break;
+          case 'nextBtn': e.preventDefault(); next(); break;
+          case 'prevBtn': e.preventDefault(); prev(); break;
+          case 'restartBtn': e.preventDefault(); restart(); break;
+          case 'shuffleBtn': e.preventDefault(); shuffle(); break;
+          case 'editToggleBtn': e.preventDefault(); toggleEdit(); break;
+          case 'saveBtn': e.preventDefault(); saveEdits(); break;
+          case 'cancelBtn': e.preventDefault(); cancelEdits(); break;
+          case 'addBtn': e.preventDefault(); addCard(); break;
+          case 'deleteBtn': e.preventDefault(); deleteCard(); break;
+        }
+      }, true);
+
+      flashcardEl.addEventListener('click', function(){ flip(); });
+      flashcardEl.addEventListener('keydown', function(e){
+        if(editing) return;
+        if(e.key===' '||e.key==='Enter'){ e.preventDefault(); flip(); }
+        else if(e.key==='ArrowRight'){ next(); }
+        else if(e.key==='ArrowLeft'){ prev(); }
+      });
+
+      setActiveDeckBtn('greetings');
+      render();
+    })();
+
+    /* =====================
+       INITIAL RENDER
+       ===================== */
+    function renderVocabMaster(){ /* redefined above – keep single definition */ }
+  </script>
+
+  <script>
+    // Final initializers (after all definitions)
+    function initialRenderAll(){
+      // phrases
+      if (document.getElementById('phrasesList')) {
+        const _ = mountPaginatedTable('phrasesList', PHRASES_COMMON, 'phrasesSearch', 'phrasesMore');
+        document.getElementById('phrasesClear')?.addEventListener('click', ()=>{
+          const i=document.getElementById('phrasesSearch'); if(i){ i.value=''; i.dispatchEvent(new Event('input')); }
+        });
+      }
+      // master vocab collapsibles
+      (function(){
+        const host = document.getElementById('vocabMaster');
+        if(!host) return;
+        // build once (same as earlier definition)
+        const keys = Object.keys(VOCAB);
+        host.innerHTML = keys.map(k=>{
+          const title = k.charAt(0).toUpperCase()+k.slice(1);
+          return `<details>
+            <summary>${title}</summary>
+            <div class="table-tools" style="margin-top:8px">
+              <div class="search">
+                <input id="search-master-${k}" type="search" placeholder="Search ${title}…"/>
+                <button data-clear="master-${k}">Clear</button>
+              </div>
+            </div>
+            <div id="master-${k}"></div>
+            <div class="loadmore-wrap"><button id="more-master-${k}" style="display:none">Load more</button></div>
+          </details>`;
+        }).join('');
+        keys.forEach((k,idx)=>{
+          const det = host.querySelector(`details:nth-child(${idx+1})`);
+          let mounted = false;
+          det.addEventListener('toggle', ()=>{
+            if(det.open && !mounted){
+              mountPaginatedTable(`master-${k}`, VOCAB[k], `search-master-${k}`, `more-master-${k}`);
+              mounted = true;
+            }
+          });
+        });
+      })();
+    }
+    const views = document.querySelectorAll('.view');
+    function showView(id){
+      views.forEach(v=>v.classList.toggle('active',v.id===id));
+      if (location.hash.replace('#','') !== id) history.pushState(null,'',`#${id}`);
+      if (id==='phrases') { /* phrases already mounted in initialRenderAll */ }
+      if (id==='vocabulary') { /* master already built */ }
+      if (VOCAB[id]) {
+        // Render each topic page the first time it's opened
+        const container = document.getElementById(`topic-${id}`);
+        if (container && !container.dataset.mounted){
+          mountPaginatedTable(`topic-${id}`, VOCAB[id], `search-${id}`, `more-${id}`);
+          container.dataset.mounted = 'true';
+          if(id==='verbs') mountVerbPage();
+        }
+      }
+    }
+    document.addEventListener('click',e=>{
+      const b=e.target.closest('[data-goto]'); if(b){ showView(b.dataset.goto); return; }
+      const clr = e.target.getAttribute && e.target.getAttribute('data-clear');
+      if(clr){
+        const input = document.getElementById(`search-${clr}`);
+        if(input){ input.value=''; input.dispatchEvent(new Event('input')); }
+      }
+    });
+    window.addEventListener('popstate',()=>{
+      const id=location.hash?location.hash.slice(1):'home';
+      showView(document.getElementById(id)?id:'home');
+    });
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        showView(location.hash?location.hash.slice(1):'home');
+        initialRenderAll();
+      });
+    } else {
+      showView(location.hash?location.hash.slice(1):'home');
+      initialRenderAll();
+    }
+  </script>
+</body>
+</html>
